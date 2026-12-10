@@ -31,7 +31,7 @@ func TestMainMenuBanner(t *testing.T) {
 			t.Fatal("startup must not schedule a splash or delay")
 		}
 		view := m.View()
-		for _, text := range []string{"<--o   o-->", "   GitVM", `    \ /`, "     o", "Git profile manager", "> Switch profile", "Create profile", "Delete profile", "Enter: select"} {
+		for _, text := range []string{"<--o   o-->", "   GitVM", `    \ /`, "     o", "Git profile manager", iconCursor + "Switch profile", "Create profile", "Delete profile", "Enter: select"} {
 			if !strings.Contains(view, text) {
 				t.Fatalf("main menu missing %q:\n%s", text, view)
 			}
@@ -311,7 +311,7 @@ func TestSwitchSelectionRetainsCreatedProfile(t *testing.T) {
 	}
 	update(tea.KeyMsg{Type: tea.KeyUp})
 	update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.state != switchSelection || m.cursor != 1 || !strings.Contains(m.View(), "> new") {
+	if m.state != switchSelection || m.cursor != 1 || !strings.Contains(m.View(), iconCursor+"new") {
 		t.Fatalf("Switch profile lost the created profile selection: %s", m.View())
 	}
 	update(tea.KeyMsg{Type: tea.KeyUp})
@@ -497,7 +497,7 @@ func TestActionMenuAndDeletion(t *testing.T) {
 				return nil
 			})
 			key := func(k tea.KeyType) tea.Cmd { next, cmd := m.Update(tea.KeyMsg{Type: k}); m = next.(Model); return cmd }
-			for _, text := range []string{"GitVM", "> Switch profile", "Create profile", "Delete profile", "╭", "Enter"} {
+			for _, text := range []string{"GitVM", iconCursor + "Switch profile", "Create profile", "Delete profile", "╭", "Enter"} {
 				if !strings.Contains(m.View(), text) {
 					t.Fatalf("missing %q: %s", text, m.View())
 				}
@@ -505,7 +505,7 @@ func TestActionMenuAndDeletion(t *testing.T) {
 			key(tea.KeyDown)
 			key(tea.KeyDown)
 			key(tea.KeyEnter)
-			if !strings.Contains(m.View(), "[active]") {
+			if !strings.Contains(m.View(), iconActive+" active") {
 				t.Fatal(m.View())
 			}
 			if outcome == "active" {
@@ -521,7 +521,7 @@ func TestActionMenuAndDeletion(t *testing.T) {
 			if outcome == "cancel" {
 				key(tea.KeyEsc)
 				key(tea.KeyEsc)
-				if calls != 0 || !strings.Contains(m.View(), "> Delete profile") {
+				if calls != 0 || !strings.Contains(m.View(), iconCursor+"Delete profile") {
 					t.Fatal(m.View())
 				}
 				return
@@ -574,7 +574,7 @@ func TestActionCancellationAndActivationFailure(t *testing.T) {
 			t.Fatal(m.View())
 		}
 		key(cancel)
-		if !strings.Contains(m.View(), "> Switch profile") {
+		if !strings.Contains(m.View(), iconCursor+"Switch profile") {
 			t.Fatal("selection cancellation", m.View())
 		}
 	}
@@ -610,7 +610,7 @@ func TestSelector(t *testing.T) {
 	m := NewModel([]Profile{{"one", "One", "one@example.com", ""}, {"two", "Two", "two@example.com", "work"}}, "one", func(Profile) (string, error) { count++; return "Activated", nil })
 	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m = next.(Model)
-	if !strings.Contains(m.View(), "[active]") || !strings.Contains(m.View(), "one@example.com") {
+	if !strings.Contains(m.View(), iconActive+" active") || !strings.Contains(m.View(), "one@example.com") {
 		t.Fatal(m.View())
 	}
 	next, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
@@ -641,4 +641,100 @@ func TestSelector(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("cancel")
 	}
+}
+
+func asciiView(t *testing.T, m Model) string {
+	t.Helper()
+	previous := lipgloss.ColorProfile()
+	lipgloss.SetColorProfile(termenv.Ascii)
+	t.Cleanup(func() { lipgloss.SetColorProfile(previous) })
+	view := m.View()
+	if strings.Contains(view, "\x1b") {
+		t.Fatalf("view must not depend on colour:\n%s", view)
+	}
+	return view
+}
+
+func wantLines(t *testing.T, view string, lines ...string) {
+	t.Helper()
+	for _, line := range lines {
+		if !strings.Contains(view, line+"\n") && !strings.Contains(view, line+" ") {
+			t.Fatalf("view missing %q:\n%s", line, view)
+		}
+	}
+}
+
+func TestIconsArePrintableASCII(t *testing.T) {
+	if len(iconCursor) != len(iconPad) || strings.TrimSpace(iconPad) != "" {
+		t.Fatalf("cursor %q and padding %q must share one width", iconCursor, iconPad)
+	}
+	seen := map[string]bool{}
+	for _, icon := range icons {
+		if icon == "" || seen[icon] {
+			t.Fatalf("icon %q is empty or duplicated", icon)
+		}
+		seen[icon] = true
+		for _, b := range []byte(icon) {
+			if b < 0x20 || b > 0x7e {
+				t.Fatalf("icon %q contains non printable-ASCII byte %#x", icon, b)
+			}
+		}
+	}
+}
+
+func TestViewIcons(t *testing.T) {
+	profiles := []Profile{{"one", "One", "one@example.com", "gh-one"}, {"two", "Two", "two@example.com", ""}}
+	base := NewModel(profiles, "one", nil)
+
+	t.Run("action menu", func(t *testing.T) {
+		m := base
+		m.action = 2
+		wantLines(t, asciiView(t, m),
+			"│  "+iconPad+"Switch profile",
+			"│  "+iconPad+"Create profile",
+			"│  "+iconCursor+"Delete profile "+iconDanger+" destructive")
+		m.action = 0
+		wantLines(t, asciiView(t, m),
+			"│  "+iconCursor+"Switch profile",
+			"│  "+iconPad+"Delete profile "+iconDanger+" destructive")
+	})
+	for name, state := range map[string]screen{"switch selection": switchSelection, "delete selection": deleteSelection} {
+		t.Run(name, func(t *testing.T) {
+			m := base
+			m.state, m.cursor = state, 1
+			view := asciiView(t, m)
+			wantLines(t, view,
+				"│  "+iconPad+"one "+iconActive+" active",
+				"│  "+iconPad+"One | one@example.com | alias: gh-one",
+				"│  "+iconCursor+"two",
+				"│  "+iconPad+"Two | two@example.com | alias:")
+			if got := strings.Contains(view, "│  "+iconDanger+" Delete profile is destructive"); got != (state == deleteSelection) {
+				t.Fatalf("destructive warning presence = %v:\n%s", got, view)
+			}
+		})
+	}
+	t.Run("create form", func(t *testing.T) {
+		m := base
+		m.state, m.field = createForm, 1
+		m.fields = [4]string{"new", "Na", "", ""}
+		wantLines(t, asciiView(t, m),
+			"│  "+iconPad+iconField+" Profile ID: new",
+			"│  "+iconCursor+iconField+" Author name: Na"+iconCaret,
+			"│  "+iconPad+iconField+" Email:",
+			"│  "+iconPad+iconField+" SSH alias (optional):")
+	})
+	t.Run("confirmations", func(t *testing.T) {
+		m := base
+		m.state, m.cursor = activationConfirmation, 1
+		wantLines(t, asciiView(t, m), "│  "+iconConfirm+" Confirm activation of two?")
+		m.state = deleteConfirmation
+		wantLines(t, asciiView(t, m), "│  "+iconConfirm+" Confirm deletion of two? This cannot be undone.")
+	})
+	t.Run("status and error", func(t *testing.T) {
+		m := base
+		m.feedback("Created new.", false)
+		wantLines(t, asciiView(t, m), "│  "+iconStatus+" Status: Created new.")
+		m.feedback("Creation failed: disk denied", true)
+		wantLines(t, asciiView(t, m), "│  "+iconError+" Error: Creation failed: disk denied")
+	})
 }

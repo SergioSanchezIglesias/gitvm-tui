@@ -238,9 +238,9 @@ var (
 
 func focused(text string, focus bool) string {
 	if focus {
-		return focusStyle.Render("> " + text)
+		return focusStyle.Render(iconCursor + text)
 	}
-	return "  " + text
+	return iconPad + text
 }
 func (m Model) View() string {
 	var out strings.Builder
@@ -255,7 +255,7 @@ func (m Model) View() string {
 		for i, label := range []string{"Switch profile", "Create profile", "Delete profile"} {
 			line := focused(label, i == m.action)
 			if i == 2 {
-				line += dangerStyle.Render(" [destructive]")
+				line += " " + dangerStyle.Render(iconDanger+" destructive")
 			}
 			out.WriteString(line + "\n")
 		}
@@ -265,7 +265,11 @@ func (m Model) View() string {
 		hints = "↑/↓ or j/k: navigate • Enter: select • n: new profile • Esc/q/Ctrl+C: quit"
 	case createForm:
 		for i, label := range []string{"Profile ID", "Author name", "Email", "SSH alias (optional)"} {
-			out.WriteString(focused(label+": "+m.fields[i], i == m.field) + "\n")
+			line := iconField + " " + label + ": " + m.fields[i]
+			if i == m.field {
+				line += iconCaret
+			}
+			out.WriteString(focused(line, i == m.field) + "\n")
 		}
 		hints = "Tab/Shift+Tab or ↑/↓: fields • Enter: next/save on alias\nBackspace: erase • Esc/Ctrl+C: cancel"
 	default:
@@ -275,17 +279,17 @@ func (m Model) View() string {
 		for i, p := range m.profiles {
 			line := focused(p.ID, i == m.cursor)
 			if p.ID == m.current {
-				line += activeStyle.Render(" [active]")
+				line += " " + activeStyle.Render(iconActive+" active")
 			}
-			fmt.Fprintf(&out, "%s\n    %s | %s | alias: %s\n", line, p.Name, p.Email, p.Alias)
+			fmt.Fprintf(&out, "%s\n%s%s | %s | alias: %s\n", line, iconPad, p.Name, p.Email, p.Alias)
 		}
 		if m.state == deleteSelection {
-			out.WriteString("\n" + dangerStyle.Render("Delete profile [destructive] — active profiles are protected.") + "\n")
+			out.WriteString("\n" + dangerStyle.Render(iconDanger+" Delete profile is destructive — active profiles are protected.") + "\n")
 		}
 		if (m.state == activationConfirmation || m.state == deleteConfirmation) && len(m.profiles) > 0 {
-			prompt := "Confirm activation of " + m.profiles[m.cursor].ID + "?"
+			prompt := iconConfirm + " Confirm activation of " + m.profiles[m.cursor].ID + "?"
 			if m.state == deleteConfirmation {
-				prompt = dangerStyle.Render("Confirm deletion of " + m.profiles[m.cursor].ID + "? This cannot be undone.")
+				prompt = dangerStyle.Render(iconConfirm + " Confirm deletion of " + m.profiles[m.cursor].ID + "? This cannot be undone.")
 			}
 			out.WriteString("\n" + prompt + "\n")
 			hints = "Enter: confirm • Esc/q/Ctrl+C: cancel"
@@ -293,10 +297,10 @@ func (m Model) View() string {
 	}
 	if m.status != "" {
 		style := activeStyle
-		label := "Status: "
+		label := iconStatus + " Status: "
 		if m.failed {
 			style = dangerStyle
-			label = "Error: "
+			label = iconError + " Error: "
 		}
 		out.WriteString("\n" + style.Render(label+m.status) + "\n")
 	}

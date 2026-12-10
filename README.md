@@ -168,7 +168,7 @@ The lines are Git author name, email address, and optional SSH alias. The alias 
 
 Creation writes a complete record with mode `0600` and publishes it atomically without overwriting an existing entry. New storage directories use mode `0700`; permissions of existing directories are unchanged. Publication requires filesystem hard-link support. Records without an alias contain only two lines.
 
-Only regular files with valid fields and two or three lines are loaded; malformed profiles and non-regular entries are skipped. A missing profiles directory produces an empty selector. Other read errors can prevent startup. The `[active]` marker comes from `~/.gitvm/current`, not a live check of Git or GitHub authentication.
+Only regular files with valid fields and two or three lines are loaded; malformed profiles and non-regular entries are skipped. A missing profiles directory produces an empty selector. Other read errors can prevent startup. The `(*) active` marker comes from `~/.gitvm/current`, not a live check of Git or GitHub authentication.
 
 ## Controls
 
