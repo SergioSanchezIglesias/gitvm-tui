@@ -31,11 +31,17 @@ Choose one installation method to avoid competing executables on `PATH`.
 ### Homebrew (macOS and Linux)
 
 ```sh
+brew trust --formula sergiosancheziglesias/tap/gitvm
 brew install SergioSanchezIglesias/tap/gitvm
 # Later:
 brew update
 brew upgrade gitvm
 ```
+
+Recent Homebrew versions refuse to load formulae from third-party taps until you
+trust them. `brew trust --formula` trusts only `gitvm`, not every formula the tap
+may add later; run it once before installing or upgrading. Older Homebrew
+versions have no `brew trust` command and need no trust step.
 
 Homebrew installs a prebuilt binary for Intel/ARM64 macOS or Linux and manages
 version replacement. It does not require Go. If installation or linking fails,
