@@ -31,7 +31,7 @@ func TestMainMenuBanner(t *testing.T) {
 			t.Fatal("startup must not schedule a splash or delay")
 		}
 		view := m.View()
-		for _, text := range []string{"<--o   o-->", "   GitVM", `    \ /`, "     o", "Git profile manager", iconCursor + "Switch profile", "Create profile", "Delete profile", "Enter: select"} {
+		for _, text := range []string{`    /\_/\`, "   ( o.o )    GitVM", "    > ^ <     Git profile manager", `   /|   |\`, "  (_|   |_)__o--o--o", iconCursor + "Switch profile", "Create profile", "Delete profile", "Enter: select"} {
 			if !strings.Contains(view, text) {
 				t.Fatalf("main menu missing %q:\n%s", text, view)
 			}
@@ -39,7 +39,7 @@ func TestMainMenuBanner(t *testing.T) {
 		for _, state := range []screen{switchSelection, deleteSelection, activationConfirmation, deleteConfirmation, createForm} {
 			other := m
 			other.state = state
-			if strings.Contains(other.View(), "<--o   o-->") {
+			if strings.Contains(other.View(), "( o.o )") {
 				t.Fatalf("banner must not appear on screen %d", state)
 			}
 		}
@@ -48,7 +48,7 @@ func TestMainMenuBanner(t *testing.T) {
 		}
 		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 		m = next.(Model)
-		if cmd != nil || m.state != switchSelection || strings.Contains(m.View(), "<--o   o-->") {
+		if cmd != nil || m.state != switchSelection || strings.Contains(m.View(), "( o.o )") {
 			t.Fatal("Enter must immediately open selection without the menu banner")
 		}
 		next, cmd = m.Update(tea.KeyMsg{Type: tea.KeyEsc})

@@ -12,7 +12,7 @@ go run ./cmd/gitvm
 
 GitVM opens in a clean alternate terminal screen and restores your shell when you exit. Its action menu provides **Switch profile**, **Create profile**, and **Delete profile**. Use **↑/↓** or **j/k** to focus an action and **Enter** to choose it; focus, active profiles, destructive actions, successes, and errors have both textual and colour cues.
 
-The action menu includes an original ASCII GitVM banner that stays visible while choosing an action and reappears when you return. It is readable without colour and adds no splash screen, delay, or extra keypress.
+The action menu includes an original ASCII GitVM banner (a cat whose tail is a commit graph) that stays visible while choosing an action and reappears when you return. It is readable without colour and adds no splash screen, delay, or extra keypress.
 
 To switch, choose **Switch profile**, select a profile, press **Enter**, then press **Enter** again to confirm activation. Merely opening or navigating any view does not change your identity.
 
