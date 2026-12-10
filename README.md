@@ -12,7 +12,7 @@ go run ./cmd/gitvm
 
 GitVM opens in a clean alternate terminal screen and restores your shell when you exit. Its action menu provides **Switch profile**, **Create profile**, and **Delete profile**. Use **↑/↓** or **j/k** to focus an action and **Enter** to choose it; focus, active profiles, destructive actions, successes, and errors have both textual and colour cues.
 
-The action menu includes an original ASCII GitVM banner that stays visible while choosing an action and reappears when you return. It is readable without colour and adds no splash screen, delay, or extra keypress.
+The action menu includes an original ASCII GitVM banner (a cat whose tail is a commit graph) that stays visible while choosing an action and reappears when you return. It is readable without colour and adds no splash screen, delay, or extra keypress.
 
 To switch, choose **Switch profile**, select a profile, press **Enter**, then press **Enter** again to confirm activation. Merely opening or navigating any view does not change your identity.
 
@@ -168,7 +168,7 @@ The lines are Git author name, email address, and optional SSH alias. The alias 
 
 Creation writes a complete record with mode `0600` and publishes it atomically without overwriting an existing entry. New storage directories use mode `0700`; permissions of existing directories are unchanged. Publication requires filesystem hard-link support. Records without an alias contain only two lines.
 
-Only regular files with valid fields and two or three lines are loaded; malformed profiles and non-regular entries are skipped. A missing profiles directory produces an empty selector. Other read errors can prevent startup. The `[active]` marker comes from `~/.gitvm/current`, not a live check of Git or GitHub authentication.
+Only regular files with valid fields and two or three lines are loaded; malformed profiles and non-regular entries are skipped. A missing profiles directory produces an empty selector. Other read errors can prevent startup. The `(*) active` marker comes from `~/.gitvm/current`, not a live check of Git or GitHub authentication.
 
 ## Controls
 
